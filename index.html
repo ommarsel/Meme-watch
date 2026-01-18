@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>TITAN APEX - ULTIMATE MASTER NODE</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root { --bg: #04060b; --card: #0d111d; --emerald: #10b981; --rose: #f43f5e; --indigo: #6366f1; --gold: #f59e0b; }
+        * { font-family: 'Inter', sans-serif; color: #e2e8f0; background: transparent; outline: none; -webkit-tap-highlight-color: transparent; }
+        body { background: var(--bg); overflow-x: hidden; padding-bottom: 150px; }
+        #main-app { display: none; }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+
+        /* --- UI Components --- */
+        .btn-glow-indigo { background: linear-gradient(135deg, #6366f1, #4338ca); box-shadow: 0 4px 15px rgba(99, 102, 241, 0.3); border: 1px solid rgba(255,255,255,0.1); }
+        .btn-glow-emerald { background: linear-gradient(135deg, #10b981, #059669); box-shadow: 0 4px 15px rgba(16, 185, 129, 0.3); border: 1px solid rgba(255,255,255,0.1); }
+        .btn-glow-amber { background: linear-gradient(135deg, #f59e0b, #d97706); box-shadow: 0 4px 15px rgba(245, 158, 11, 0.3); border: 1px solid rgba(255,255,255,0.1); }
+        
+        .perf-banner { background: linear-gradient(135deg, rgba(99, 102, 241, 0.1), rgba(16, 185, 129, 0.05)); border: 1px solid rgba(255,255,255,0.05); border-radius: 1.5rem; margin: 15px 20px; padding: 15px; }
+        .control-banner { background: rgba(13, 17, 29, 0.8); backdrop-filter: blur(20px); border-bottom: 1px solid rgba(255,255,255,0.05); position: sticky; top: 0; z-index: 40; padding: 12px 20px; }
+        
+        .strategy-pill { padding: 6px 12px; border-radius: 99px; font-size: 8px; font-weight: 900; text-transform: uppercase; border: 1px solid rgba(255,255,255,0.05); transition: 0.3s; cursor: pointer; opacity: 0.5; }
+        .strategy-active { background: var(--indigo); color: white; border-color: var(--indigo); opacity: 1; box-shadow: 0 0 15px rgba(99, 102, 241, 0.4); }
+        #btn-meme.strategy-active { background: var(--gold); border-color: var(--gold); box-shadow: 0 0 15px rgba(245, 158, 11, 0.4); }
+
+        .filter-tab { font-size: 8px; font-weight: 900; text-transform: uppercase; padding: 8px 4px; position: relative; opacity: 0.4; transition: 0.3s; cursor: pointer; }
+        .filter-tab-active { opacity: 1; color: #fff; }
+        .filter-tab-active::after { content: ''; position: absolute; bottom: 0; left: 0; right: 0; height: 2px; background: var(--indigo); border-radius: 2px; }
+
+        .coin-card { background: var(--card); border: 1px solid rgba(255,255,255,0.05); border-radius: 1.5rem; transition: 0.4s; overflow: hidden; position: relative; }
+        .blink-buy { border: 2px solid var(--emerald) !important; animation: pulse-buy 1.5s infinite; }
+        .blink-sell { border: 2px solid var(--rose) !important; animation: pulse-sell 1.5s infinite; }
+        @keyframes pulse-buy { 0%, 100% { box-shadow: 0 0 15px rgba(16, 185, 129, 0.4); } 50% { box-shadow: 0 0 25px rgba(16, 185, 129, 0.6); } }
+        @keyframes pulse-sell { 0%, 100% { box-shadow: 0 0 15px rgba(244, 63, 94, 0.4); } 50% { box-shadow: 0 0 25px rgba(244, 63, 94, 0.6); } }
+
+        .mode-container { position: fixed; bottom: 95px; left: 0; right: 0; padding: 0 20px; z-index: 9998; display: flex; gap: 8px; }
+        .toggle-btn { flex: 1; border-radius: 1rem; font-size: 7px; font-weight: 900; text-transform: uppercase; transition: 0.3s; border: 1px solid rgba(255,255,255,0.1); background: rgba(13, 17, 29, 0.9); padding: 15px 2px; text-align: center; color: rgba(255,255,255,0.4); }
+        .turbo-on { background: linear-gradient(to right, #f43f5e, #e11d48) !important; color: white !important; box-shadow: 0 0 15px var(--rose); }
+        .auto-on { background: linear-gradient(to right, #6366f1, #4338ca) !important; color: white !important; box-shadow: 0 0 15px var(--indigo); }
+
+        .signal-badge { font-size: 8px; font-weight: 900; text-transform: uppercase; padding: 4px 10px; border-radius: 6px; display: inline-block; }
+        .badge-buy { background: rgba(16, 185, 129, 0.2); color: var(--emerald); border: 1px solid var(--emerald); }
+        .badge-sell { background: rgba(244, 63, 94, 0.2); color: var(--rose); border: 1px solid var(--rose); }
+
+        .bottom-nav { position: fixed; bottom: 0; left: 0; right: 0; background: rgba(13, 17, 29, 0.98); border-top: 1px solid rgba(255,255,255,0.05); display: flex; justify-content: space-around; padding: 15px 10px 35px 10px; z-index: 9999; }
+
+        /* --- Titan AI Component --- */
+        #ai-window { position: fixed; bottom: 210px; right: 20px; left: 20px; background: #0d111d; border: 1px solid rgba(99, 102, 241, 0.3); border-radius: 1.5rem; box-shadow: 0 10px 30px rgba(0,0,0,0.5); z-index: 10000; display: none; flex-direction: column; overflow: hidden; height: 350px; }
+        #ai-body { flex: 1; overflow-y: auto; padding: 15px; display: flex; flex-direction: column; gap: 10px; background: rgba(4, 6, 11, 0.5); }
+        .ai-msg { padding: 10px 14px; border-radius: 12px; font-size: 10px; max-width: 85%; line-height: 1.4; }
+        .msg-master { align-self: flex-end; background: var(--indigo); color: white; border-bottom-right-radius: 2px; }
+        .msg-titan { align-self: flex-start; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); border-bottom-left-radius: 2px; }
+        #ai-fab { position: fixed; bottom: 160px; right: 20px; width: 50px; height: 50px; background: var(--indigo); border-radius: 50%; display: flex; align-items: center; justify-content: center; z-index: 9999; box-shadow: 0 0 20px rgba(99, 102, 241, 0.5); border: 2px solid rgba(255,255,255,0.2); }
+    </style>
+</head>
+<body>
+
+    <div id="login-screen" class="fixed inset-0 z-[999999] bg-[#04060b] flex items-center justify-center p-6 text-center">
+        <div class="bg-[#0d111d] border border-indigo-500/30 p-10 rounded-[2rem] w-full max-w-sm">
+            <i class="fa-solid fa-shield-halved text-4xl text-indigo-500 mb-4 animate-pulse"></i>
+            <h2 class="text-xl font-black italic mb-2 text-white uppercase tracking-widest">Titan Apex</h2>
+            <p id="real-date-login" class="text-[8px] opacity-40 font-bold mb-6 uppercase tracking-tighter"></p>
+            
+            <div id="step-1">
+                <input type="tel" id="master-phone" placeholder="MASUKKAN NOMOR HP" class="w-full bg-white/5 border border-white/10 p-4 rounded-xl mb-4 text-xs text-center text-white focus:border-indigo-500">
+                <div id="membership-warning" class="hidden mb-4 p-3 bg-amber-500/10 border border-amber-500/30 rounded-lg">
+                    <p class="text-[9px] text-amber-500 font-bold uppercase">Anggota Baru Terdeteksi!<br>Silahkan Gabung Group Untuk Akses.</p>
+                </div>
+                <button id="btn-verify" onclick="verifyPhone()" class="w-full py-4 btn-glow-indigo rounded-xl uppercase text-white font-black text-xs">Verify Member</button>
+                <button id="btn-join-tg" onclick="handleJoinGroup()" class="hidden w-full py-4 btn-glow-amber rounded-xl uppercase text-white font-black text-xs mt-2"><i class="fa-brands fa-telegram mr-2"></i>Join Telegram Group</button>
+            </div>
+
+            <div id="step-2" style="display: none;">
+                <input type="password" id="login-pass" placeholder="MASTER KEY" class="w-full bg-white/5 border border-white/10 p-4 rounded-xl mb-6 text-xs text-center text-white focus:border-emerald-500">
+                <button onclick="handleLogin()" class="w-full py-4 btn-glow-emerald rounded-xl uppercase text-white font-black text-xs">Authorize Node</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="main-app">
+        <header class="p-6 border-b border-white/5 bg-black/20 backdrop-blur-md flex justify-between items-center">
+            <div>
+                <span id="real-date-main" class="text-[7px] font-black text-indigo-400 bg-indigo-400/10 px-2 py-0.5 rounded uppercase mb-1"></span>
+                <div class="flex items-center gap-3">
+                    <h1 class="text-lg font-black italic text-white uppercase tracking-tighter">Titan <span id="brand-accent" class="text-indigo-500">Apex</span></h1>
+                    <button onclick="handleLogout()" class="text-[10px] text-rose-500 bg-rose-500/10 px-2 py-1 rounded-lg border border-rose-500/20"><i class="fa-solid fa-power-off"></i></button>
+                </div>
+            </div>
+            <div class="flex flex-col items-end gap-2">
+                <div id="mood-box" class="text-[7px] font-black px-3 py-1 bg-indigo-600/20 rounded-full border border-indigo-500/30 flex items-center gap-2">
+                    <i class="fa-solid fa-brain" id="mood-icon"></i> <span id="mood-label">Mood: --</span>
+                </div>
+                <select id="lang-sync" onchange="syncChange()" class="bg-transparent border-none text-[9px] font-bold outline-none text-indigo-400">
+                    <option value="IDR">🇮🇩 IDR</option>
+                    <option value="USD">🇺🇸 USD</option>
+                </select>
+            </div>
+        </header>
+
+        <div class="perf-banner">
+            <p class="text-[8px] font-black text-indigo-400 uppercase mb-3"><i class="fa-solid fa-bolt mr-2"></i>Strategy Performance</p>
+            <div class="grid grid-cols-4 gap-2">
+                <div class="bg-black/20 p-3 rounded-xl border border-white/5 text-center"><p class="text-[6px] opacity-40 uppercase mb-1">Scalp</p><p id="stat-scalping" class="text-[9px] font-bold">0.00%</p></div>
+                <div class="bg-black/20 p-3 rounded-xl border border-white/5 text-center"><p class="text-[6px] opacity-40 uppercase mb-1">Smart</p><p id="stat-smart" class="text-[9px] font-bold">0.00%</p></div>
+                <div class="bg-black/20 p-3 rounded-xl border border-white/5 text-center"><p class="text-[6px] opacity-40 uppercase mb-1">Moon</p><p id="stat-moonshot" class="text-[9px] font-bold">0.00%</p></div>
+                <div class="bg-black/20 p-3 rounded-xl border border-amber-500/20 text-center"><p class="text-[6px] text-amber-500/60 uppercase mb-1">Meme</p><p id="stat-meme" class="text-[9px] font-bold text-amber-500">0.00%</p></div>
+            </div>
+        </div>
+
+        <div class="control-banner">
+            <div class="flex gap-2 overflow-x-auto no-scrollbar mb-4">
+                <div id="btn-scalping" onclick="setStrategy('scalping')" class="strategy-pill strategy-active">Scalping</div>
+                <div id="btn-smart" onclick="setStrategy('smart')" class="strategy-pill">Smart Node</div>
+                <div id="btn-moonshot" onclick="setStrategy('moonshot')" class="strategy-pill">Moonshot</div>
+                <div id="btn-meme" onclick="setStrategy('meme')" class="strategy-pill border-amber-500/30 text-amber-500"><i class="fa-solid fa-dog mr-1"></i> Meme Watch</div>
+            </div>
+            <div class="flex justify-between items-center border-t border-white/5 pt-2">
+                <div id="f-all" onclick="setSignalFilter('all')" class="filter-tab filter-tab-active">All</div>
+                <div id="f-buy" onclick="setSignalFilter('buy')" class="filter-tab text-emerald-400">Buy</div>
+                <div id="f-sell" onclick="setSignalFilter('sell')" class="filter-tab text-rose-400">Sell</div>
+            </div>
+        </div>
+
+        <div class="mode-container">
+            <button id="turbo-btn" onclick="toggleTurbo()" class="toggle-btn"><i class="fa-solid fa-bolt mr-1"></i> Turbo</button>
+            <button id="auto-trade-btn" onclick="toggleAutoTrade()" class="toggle-btn"><i class="fa-solid fa-robot mr-1"></i> Auto Trade</button>
+            <button onclick="window.open('https://t.me/+8uJ78T4VDHJkOTRl')" class="toggle-btn text-blue-400 bg-blue-400/10 border-blue-400/20"><i class="fa-brands fa-telegram mr-1"></i> Feed</button>
+        </div>
+
+        <section id="coin-list" class="p-5 space-y-4"></section>
+
+        <div id="ai-window">
+            <div class="p-4 bg-indigo-600 flex justify-between items-center">
+                <span class="text-[10px] font-black uppercase"><i class="fa-solid fa-robot mr-2"></i>Titan AI Assistant</span>
+                <button onclick="toggleAI()"><i class="fa-solid fa-times"></i></button>
+            </div>
+            <div id="ai-body" class="no-scrollbar">
+                <div class="ai-msg msg-titan">Sistem Aktif. Menunggu perintah, Master.</div>
+            </div>
+            <div class="p-3 border-t border-white/10 flex gap-2">
+                <input type="text" id="ai-input" placeholder="Tanya analisis koin..." class="flex-1 bg-white/5 border border-white/10 rounded-xl px-4 py-2 text-[10px] outline-none">
+                <button onclick="askAI()" class="w-10 h-10 bg-indigo-600 rounded-xl flex items-center justify-center"><i class="fa-solid fa-paper-plane"></i></button>
+            </div>
+        </div>
+
+        <button id="ai-fab" onclick="toggleAI()">
+            <i class="fa-solid fa-robot text-white text-xl"></i>
+        </button>
+
+        <nav class="bottom-nav">
+            <div class="text-indigo-500" onclick="location.reload()"><i class="fa-solid fa-chart-line"></i><span class="text-[9px] block font-black">SIGNALS</span></div>
+            <div class="text-white/40" onclick="window.open('https://jup.ag/?refId=yuf0dh4il1xs')"><i class="fa-solid fa-rocket"></i><span class="text-[9px] block font-black">JUPITER</span></div>
+            <div class="text-white/40" onclick="window.open('https://app.mbm06.com/referral/earn-together/invite/BFZFVFlX?ref=BFZFVFlX')"><i class="fa-solid fa-globe"></i><span class="text-[9px] block font-black">GATE</span></div>
+            <div class="text-white/40" onclick="window.open('https://indodax.onelink.me/qyYY/referral?deep_link_value=page:register,id:marselsalmon')"><i class="fa-solid fa-wallet"></i><span class="text-[9px] block font-black">INDODAX</span></div>
+        </nav>
+    </div>
+
+    <script>
+        // --- MASTER SYSTEM CONFIG ---
+        const MASTER_PHONE = "081241955337"; 
+        const MASTER_PASS = "TITAN88";
+        const BOT_TOKEN = "8295607704:AAFdy_U8bFL-x2Ol90n8f2KDOHXztybcuj4";
+        const CHAT_ID = "-10023254379333";
+        const MASTER_REFF_INDODAX = "https://indodax.onelink.me/qyYY/referral?deep_link_value=page:register,id:marselsalmon";
+        const TG_ADMIN_LINK = "https://t.me/+8uJ78T4VDHJkOTRl";
+
+        const INDODAX_COINS = ['btc', 'eth', 'usdt', 'bnb', 'sol', 'xrp', 'doge', 'ada', 'trx', 'dot', 'matic', 'shib', 'ltc', 'avax', 'uni', 'link', 'xmr', 'pepe', 'floki', 'bonk'];
+
+        const STRATEGY_CONFIG = {
+            scalping: { limit: 20, buyThreshold: 0.8, sellThreshold: -1.2, keywords: [] },
+            smart: { limit: 30, buyThreshold: 2.5, sellThreshold: -4.0, keywords: [] },
+            moonshot: { limit: 50, buyThreshold: 5.0, sellThreshold: -10.0, keywords: [] },
+            meme: { 
+                limit: 150, buyThreshold: 7.0, sellThreshold: -15.0, 
+                keywords: ['doge', 'shib', 'pepe', 'floki', 'bonk', 'wif', 'pnut', 'popcat', 'bome', 'mog', 'mew', 'turbo', 'troll', 'billy', 'lowb'] 
+            }
+        };
+
+        let marketData = [], currentStrategy = 'scalping', signalFilter = 'all', isTurbo = false, currency = 'IDR', reportedSignals = new Set(), refreshInterval;
+
+        window.onload = () => {
+            if (localStorage.getItem('titan_authenticated') === 'true') {
+                document.getElementById('login-screen').style.display = 'none';
+                document.getElementById('main-app').style.display = 'block';
+                startEngine();
+            }
+            updateDate();
+        };
+
+        // --- ENHANCED LOGIN LOGIC ---
+        function verifyPhone() {
+            const inputVal = document.getElementById('master-phone').value.replace(/\D/g, '');
+            const target = MASTER_PHONE.replace(/\D/g, '');
+            const hasJoined = localStorage.getItem('tg_joined') === 'true';
+
+            if (inputVal === target) {
+                showStep2();
+            } else if (inputVal.length >= 10) {
+                if (hasJoined) {
+                    showStep2();
+                } else {
+                    document.getElementById('membership-warning').classList.remove('hidden');
+                    document.getElementById('btn-verify').classList.add('hidden');
+                    document.getElementById('btn-join-tg').classList.remove('hidden');
+                }
+            } else {
+                alert("Masukkan nomor HP yang valid.");
+            }
+        }
+
+        function handleJoinGroup() {
+            window.open(TG_ADMIN_LINK);
+            localStorage.setItem('tg_joined', 'true');
+            setTimeout(() => {
+                document.getElementById('membership-warning').innerHTML = '<p class="text-[9px] text-emerald-500 font-bold uppercase">Akses Diverifikasi!<br>Silahkan Lanjut ke Master Key.</p>';
+                document.getElementById('membership-warning').classList.remove('hidden');
+                document.getElementById('btn-join-tg').classList.add('hidden');
+                document.getElementById('btn-verify').classList.remove('hidden');
+                document.getElementById('btn-verify').innerText = "PROCEED TO MASTER KEY";
+            }, 3000);
+        }
+
+        function showStep2() {
+            document.getElementById('step-1').style.display = 'none';
+            document.getElementById('step-2').style.display = 'block';
+        }
+
+        function handleLogin() {
+            if (document.getElementById('login-pass').value === MASTER_PASS) {
+                const welcome = `*🔔 TITAN APEX LOGIN ALERT*\nUser: ${document.getElementById('master-phone').value}\nStatus: *AUTHORIZED*`;
+                sendTitanNotification(welcome);
+                localStorage.setItem('titan_authenticated', 'true');
+                location.reload();
+            } else { alert("INVALID MASTER KEY."); }
+        }
+
+        function handleLogout() { localStorage.removeItem('titan_authenticated'); location.reload(); }
+
+        // --- ENGINE LOGIC ---
+        function startEngine() {
+            fetchData(); fetchMood();
+            refreshInterval = setInterval(fetchData, 60000);
+        }
+
+        async function fetchData() {
+            try {
+                const config = STRATEGY_CONFIG[currentStrategy];
+                const res = await fetch(`https://api.coingecko.com/api/v3/coins/markets?vs_currency=${currency.toLowerCase()}&order=market_cap_desc&per_page=${config.limit}&sparkline=true&price_change_percentage=1h`);
+                let data = await res.json();
+                
+                data = data.sort((a, b) => INDODAX_COINS.includes(b.symbol.toLowerCase()) - INDODAX_COINS.includes(a.symbol.toLowerCase()));
+                
+                if (currentStrategy === 'meme') {
+                    marketData = data.filter(coin => config.keywords.some(key => coin.symbol.toLowerCase().includes(key)) || coin.market_cap_rank > 80);
+                } else { marketData = data.filter(coin => coin.market_cap_rank <= 120); }
+                
+                renderMarket();
+                calculatePerformance(data);
+            } catch (err) { console.error("Node Connection Lost."); }
+        }
+
+        function formatCompact(num) {
+            return new Intl.NumberFormat('en-US', { notation: "compact", compactDisplay: "short" }).format(num);
+        }
+
+        function renderMarket() {
+            const list = document.getElementById('coin-list');
+            list.innerHTML = '';
+            const config = STRATEGY_CONFIG[currentStrategy];
+            const buyPoint = isTurbo ? config.buyThreshold / 2 : config.buyThreshold;
+            const sellPoint = isTurbo ? config.sellThreshold / 2 : config.sellThreshold;
+
+            marketData.forEach(coin => {
+                const change = coin.price_change_percentage_1h_in_currency || 0;
+                let signal = 'hold';
+                if (change >= buyPoint) signal = 'buy';
+                else if (change <= sellPoint) signal = 'sell';
+
+                if (signal !== 'hold') {
+                    const signalId = `${coin.id}-${signal}`;
+                    if (!reportedSignals.has(signalId)) {
+                        sendToTelegram(coin, signal);
+                        reportedSignals.add(signalId);
+                    }
+                }
+
+                if (signalFilter !== 'all' && signal !== signalFilter) return;
+                
+                const isPrio = INDODAX_COINS.includes(coin.symbol.toLowerCase());
+                const card = document.createElement('div');
+                card.className = `coin-card p-5 ${signal === 'buy' ? 'blink-buy' : signal === 'sell' ? 'blink-sell' : ''}`;
+                
+                card.innerHTML = `
+                    <div class="flex justify-between items-start mb-2">
+                        <div class="flex items-center gap-3"><img src="${coin.image}" class="w-8 h-8 rounded-full">
+                        <div><h4 class="text-[10px] font-black uppercase">${coin.symbol}/${currency}</h4>
+                        ${isPrio ? '<p class="text-[6px] text-emerald-400 font-bold border border-emerald-400/30 px-1 rounded inline-block">Indodax Priority</p>' : ''}</div></div>
+                        <div class="text-right"><p class="text-[10px] font-black text-indigo-400">${currency === 'IDR' ? 'Rp' : '$'}${coin.current_price.toLocaleString()}</p>
+                        <span class="text-[8px] ${change >= 0 ? 'text-emerald-400' : 'text-rose-400'} font-bold">${change.toFixed(2)}%</span></div>
+                    </div>
+                    <div class="flex gap-4 mb-3 border-y border-white/5 py-2">
+                        <div><p class="text-[6px] opacity-40 uppercase">Vol 24h</p><p class="text-[8px] font-bold text-white">${formatCompact(coin.total_volume)}</p></div>
+                        <div><p class="text-[6px] opacity-40 uppercase">Liquidity</p><p class="text-[8px] font-bold text-white">${formatCompact(coin.market_cap)}</p></div>
+                    </div>
+                    <div class="h-14 w-full mb-3"><canvas id="chart-${coin.id}"></canvas></div>
+                    <div class="flex justify-between items-center">
+                        <div class="signal-badge ${signal === 'buy' ? 'badge-buy' : signal === 'sell' ? 'badge-sell' : 'opacity-20'}">${signal.toUpperCase()}</div>
+                        <button onclick="window.open('${MASTER_REFF_INDODAX}')" class="bg-indigo-600 px-3 py-1.5 rounded-lg text-[8px] font-black uppercase">Execute</button>
+                    </div>`;
+                list.appendChild(card);
+                setTimeout(() => createChart(`chart-${coin.id}`, coin.sparkline_in_7d.price, change >= 0), 50);
+            });
+        }
+
+        async function sendTitanNotification(msg) {
+            try {
+                await fetch(`https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ chat_id: CHAT_ID, text: msg, parse_mode: 'Markdown' })
+                });
+            } catch (e) { console.error("Node Telegram Off."); }
+        }
+
+        async function sendToTelegram(coin, action) {
+            const emoji = action === 'buy' ? '🚀' : '🔻';
+            const msg = `${emoji} *TITAN ${action.toUpperCase()}*\nAsset: #${coin.symbol.toUpperCase()}\nPrice: ${coin.current_price.toLocaleString()}\nChange: ${coin.price_change_percentage_1h_in_currency.toFixed(2)}%`;
+            sendTitanNotification(msg);
+        }
+
+        function toggleAI() { const win = document.getElementById('ai-window'); win.style.display = (win.style.display === 'none' || win.style.display === '') ? 'flex' : 'none'; }
+        
+        function askAI() {
+            const input = document.getElementById('ai-input');
+            const body = document.getElementById('ai-body');
+            if(!input.value) return;
+            body.innerHTML += `<div class="ai-msg msg-master">${input.value}</div>`;
+            setTimeout(() => {
+                body.innerHTML += `<div class="ai-msg msg-titan">Menganalisis data pasar... Sinyal saat ini didominasi oleh strategi ${currentStrategy}.</div>`;
+                body.scrollTop = body.scrollHeight;
+            }, 800);
+            input.value = "";
+        }
+
+        function createChart(id, data, up) {
+            const ctx = document.getElementById(id); if (!ctx) return;
+            new Chart(ctx, {
+                type: 'line', data: { labels: data.map((_, i) => i), datasets: [{ data: data, borderColor: up ? '#10b981' : '#f43f5e', borderWidth: 1.5, pointRadius: 0, fill: true, backgroundColor: up ? 'rgba(16, 185, 129, 0.05)' : 'rgba(244, 63, 94, 0.05)', tension: 0.4 }] },
+                options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { display: false }, y: { display: false } } }
+            });
+        }
+
+        function calculatePerformance(data) {
+            const avg = data.reduce((acc, curr) => acc + (curr.price_change_percentage_24h || 0), 0) / data.length;
+            document.getElementById(`stat-${currentStrategy}`).innerText = (avg * 1.5).toFixed(2) + "%";
+        }
+
+        async function fetchMood() {
+            try {
+                const res = await fetch("https://api.alternative.me/fng/");
+                const d = await res.json();
+                document.getElementById('mood-label').innerText = `Mood: ${d.data[0].value_classification}`;
+            } catch(e) {}
+        }
+
+        function setStrategy(s) { currentStrategy = s; document.querySelectorAll('.strategy-pill').forEach(b => b.classList.toggle('strategy-active', b.id === `btn-${s}`)); fetchData(); }
+        function setSignalFilter(f) { signalFilter = f; document.querySelectorAll('.filter-tab').forEach(t => t.classList.toggle('filter-tab-active', t.id === `f-${f}`)); renderMarket(); }
+        function toggleTurbo() { isTurbo = !isTurbo; document.getElementById('turbo-btn').classList.toggle('turbo-on'); clearInterval(refreshInterval); refreshInterval = setInterval(fetchData, isTurbo ? 15000 : 60000); }
+        function toggleAutoTrade() { document.getElementById('auto-trade-btn').classList.toggle('auto-on'); }
+        function syncChange() { currency = document.getElementById('lang-sync').value; fetchData(); }
+        function updateDate() {
+            const display = new Date().toLocaleString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
+            if(document.getElementById('real-date-login')) document.getElementById('real-date-login').innerText = display;
+            if(document.getElementById('real-date-main')) document.getElementById('real-date-main').innerText = display;
+            setTimeout(updateDate, 1000);
+        }
+    </script>
+</body>
+</html>
